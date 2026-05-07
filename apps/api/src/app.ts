@@ -1,0 +1,55 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import { authRouter } from './routes/auth.routes.js';
+import { clinicRouter } from './routes/clinic.routes.js';
+import { doctorRouter } from './routes/doctor.routes.js';
+import { patientRouter } from './routes/patient.routes.js';
+import { appointmentRouter } from './routes/appointment.routes.js';
+import { queueRouter } from './routes/queue.routes.js';
+import { visitNoteRouter } from './routes/visit-note.routes.js';
+import { billingRouter } from './routes/billing.routes.js';
+import { analyticsRouter } from './routes/analytics.routes.js';
+import { aiRouter } from './routes/ai.routes.js';
+import { healthRouter } from './routes/health.routes.js';
+import { auditRouter } from './routes/audit.routes.js';
+import { staffRouter } from './routes/staff.routes.js';
+import { supportRouter } from './routes/support.routes.js';
+import { paymentsRouter } from './routes/payments.routes.js';
+import { emailRouter } from './routes/email.routes.js';
+import { errorHandler } from './middleware/error-handler.js';
+
+export const app = express();
+
+app.use(helmet());
+const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({ origin: allowedOrigins.length > 1 ? allowedOrigins : allowedOrigins[0], credentials: true }));
+app.use(cookieParser());
+app.use(express.json({ limit: '2mb' }));
+app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use('/uploads', express.static(env.UPLOAD_DIR));
+
+const v1 = express.Router();
+v1.use(healthRouter);
+v1.use('/auth', authRouter);
+v1.use('/clinics', clinicRouter);
+v1.use(doctorRouter);
+v1.use(staffRouter);
+v1.use(patientRouter);
+v1.use(appointmentRouter);
+v1.use(queueRouter);
+v1.use(visitNoteRouter);
+v1.use(billingRouter);
+v1.use(analyticsRouter);
+v1.use(aiRouter);
+v1.use(auditRouter);
+v1.use(supportRouter);
+v1.use(paymentsRouter);
+v1.use(emailRouter);
+
+app.use('/api/v1', v1);
+app.use((_req, res) => res.status(404).json({ success: false, message: 'Route not found', code: 'NOT_FOUND', details: {} }));
+app.use(errorHandler);

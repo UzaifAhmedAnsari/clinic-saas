@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clinicops-postgres
+    environment:
+      POSTGRES_USER: clinicops
+      POSTGRES_PASSWORD: clinicops
+      POSTGRES_DB: clinicops
+    ports:
+      - "5632:5432"
+    volumes:
+      - clinicops_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinicops -d clinicops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./uploads:/app/uploads
+    command: npm run dev -w @clinicops/api
+
+volumes:
+  clinicops_pg_data:
